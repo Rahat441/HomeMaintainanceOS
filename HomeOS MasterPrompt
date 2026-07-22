@@ -1,0 +1,298 @@
+HomeOS – AI-Powered Home Management System
+Project Overview
+Build a modern full-stack web application called HomeOS.
+The goal of HomeOS is to become the single source of truth for owning and maintaining a house.
+The application should help homeowners organize everything related to their property, including:
+Bills
+Maintenance
+Home systems
+Appliances
+Warranties
+Documents
+Repairs
+Contractors
+Insurance
+Expenses
+Home improvements
+Property value
+The system should minimize the mental load of owning a home.
+Everything should be searchable, connected, and automated.
+
+Core Philosophy
+The house is treated as a collection of assets.
+Every asset has:
+information
+documents
+maintenance
+history
+lifespan
+costs
+The application should continuously answer questions like:
+What needs attention?
+What is due next?
+What is becoming expensive?
+What is nearing end-of-life?
+What paperwork am I missing?
+What has been repaired recently?
+
+Primary Features
+1. Dashboard
+Display
+Today’s tasks
+Upcoming maintenance
+Upcoming bills
+Recent repairs
+Home Health Score
+Monthly spending
+Alerts
+Notifications
+
+2. Equipment Registry
+Every major component of the home should be tracked.
+Examples
+Boiler
+Furnace
+HVAC
+AC
+Water Heater
+Roof
+Gutters
+Windows
+Doors
+Garage Door
+Electrical Panel
+Plumbing
+Water Main
+Appliances
+Washer
+Dryer
+Refrigerator
+Dishwasher
+Smoke Detectors
+Carbon Monoxide Detectors
+Each equipment record stores
+Name
+Category
+Manufacturer
+Model Number
+Serial Number
+Installation Date
+Purchase Date
+Purchase Price
+Expected Lifespan
+Warranty Expiration
+Current Condition
+Last Maintenance
+Next Maintenance
+Notes
+
+3. Maintenance Manager
+Every asset can have maintenance schedules.
+Examples
+Replace HVAC filter
+Every 90 days
+Inspect roof
+Once per year
+Flush water heater
+Every year
+Boiler inspection
+Every year
+Smoke detector batteries
+Twice per year
+Each maintenance item stores
+frequency
+last completed
+next due
+estimated cost
+estimated duration
+instructions
+photos
+
+4. Bills
+Track
+Mortgage
+Property Tax
+Water
+Sewer
+Gas
+Electric
+Internet
+Home Insurance
+HOA
+Security System
+Store
+due date
+payment history
+recurring schedule
+account number
+payment method
+
+5. Documents
+Store
+Closing documents
+Inspection reports
+Insurance
+Appliance manuals
+Receipts
+Warranties
+Contractor invoices
+Building permits
+Each document links to
+equipment
+repairs
+contractor
+bill
+insurance policy
+
+6. Repair History
+Every repair becomes a permanent event.
+Store
+date
+contractor
+cost
+equipment affected
+before photos
+after photos
+invoice
+notes
+
+7. Contractor Directory
+Store
+plumber
+electrician
+HVAC company
+roofer
+handyman
+landscaper
+Include
+contact information
+rating
+notes
+previous jobs
+invoices
+
+8. Expenses
+Categorize spending
+Maintenance
+Repairs
+Utilities
+Renovations
+Insurance
+Property Tax
+Mortgage
+Generate charts
+Monthly
+Quarterly
+Yearly
+
+9. Home Inventory
+Track valuable possessions.
+Include
+room
+purchase price
+serial number
+receipt
+warranty
+photos
+Useful for insurance claims.
+
+10. AI Home Assistant
+Users can ask
+“When should I replace my HVAC filter?”
+“Show me every repair in 2026.”
+“What appliances are still under warranty?”
+“What is my average electric bill?”
+“What maintenance is overdue?”
+The AI should retrieve structured data from the database instead of generating answers from memory.
+
+Database Design
+Create normalized tables.
+House
+Equipment
+EquipmentCategories
+MaintenanceTasks
+MaintenanceHistory
+Bills
+Payments
+Documents
+Contractors
+Repairs
+Expenses
+InsurancePolicies
+HomeInventory
+Reminders
+Notifications
+Rooms
+Projects
+Users
+Every table should include
+UUID primary key
+created_at
+updated_at
+soft delete support
+
+Business Logic
+The application should be event-driven.
+Example
+When a maintenance task is completed
+Automatically
+create MaintenanceHistory record
+update Equipment.lastMaintenance
+calculate Equipment.nextMaintenance
+create future reminder
+update Home Health Score
+One user action should trigger all related updates automatically.
+
+User Experience
+The application should feel like
+Notion
+	●	
+Linear
+	●	
+Apple Home
+	●	
+Mint
+	●	
+Google Calendar
+Clean
+Fast
+Minimal
+Dark mode first
+Responsive
+Mobile friendly
+
+Future Features
+Support
+multiple homes
+rental properties
+smart home integration
+IoT sensors
+weather-aware maintenance
+barcode scanning
+QR code stickers on equipment
+predictive maintenance
+AI photo recognition
+voice assistant
+resale preparation mode
+homeowner timeline
+maintenance forecasting
+
+Technical Requirements
+Use TypeScript throughout.
+Build a REST API (or GraphQL if justified).
+Use PostgreSQL with Prisma ORM.
+Use Next.js for the frontend.
+Use Tailwind CSS and shadcn/ui for the UI.
+Implement authentication and role-based access.
+Design the backend with a service layer so business logic is independent of the UI.
+Write clean, modular, well-documented code.
+Include database migrations, unit tests for core business logic, and seed data for a sample home.
+
+One suggestion that will make this project much stronger: don’t think of it as a “home maintenance app.” Think of it as a personal ERP (Enterprise Resource Planning) system for homeowners. Maintenance is only one module. Bills, assets, documents, warranties, finances, projects, insurance, and AI all become parts of one integrated system. That broader architecture will make the app far more valuable and much easier to extend over time.
+
+Quick Notes To Keep In Mind:
+For the third section, Maintenance manager keep room to easily change logic for example altering Hvac filter change requirements from 90 days to 120 
+
+
+One most crucial step to keep in mind, Lets build this step by step. Try to break the project down to the smallest chunks so that I can keep up with changes we are applying. Please ask any clarifying questions before starting the project.
+
