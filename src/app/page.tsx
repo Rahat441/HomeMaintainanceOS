@@ -1,3 +1,4 @@
+import Link from "next/link";
 import { EquipmentCondition } from "@prisma/client";
 
 import { createEquipment, updateEquipment } from "@/app/equipment/actions";
@@ -34,7 +35,7 @@ function displayDate(date: Date | null) {
 
 function Field({ children, label }: Readonly<{ children: React.ReactNode; label: string }>) {
   return (
-    <label className="grid gap-1.5 text-sm font-medium text-slate-300">
+    <label className="grid gap-1.5 text-sm font-medium text-slate-700">
       {label}
       {children}
     </label>
@@ -43,9 +44,11 @@ function Field({ children, label }: Readonly<{ children: React.ReactNode; label:
 
 function MaintenanceFields({
   equipmentId,
+  houseId,
   task,
 }: Readonly<{
   equipmentId: string;
+  houseId: string;
   task?: {
     estimatedCost: { toString(): string } | null;
     estimatedDurationMinutes: number | null;
@@ -55,11 +58,12 @@ function MaintenanceFields({
     recurrenceDays: number;
   };
 }>) {
-  const inputClass = "w-full rounded-lg border border-slate-700 bg-slate-950/70 px-3 py-2 text-sm text-slate-100 outline-none transition placeholder:text-slate-600 focus:border-cyan-400 focus:ring-2 focus:ring-cyan-400/20";
+  const inputClass = "w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900 outline-none transition placeholder:text-slate-500 focus:border-cyan-400 focus:ring-2 focus:ring-cyan-400/20";
 
   return (
     <div className="grid gap-4 sm:grid-cols-2">
       <input name="equipmentId" type="hidden" value={equipmentId} />
+      <input name="houseId" type="hidden" value={houseId} />
       <Field label="Task name *">
         <input className={inputClass} defaultValue={task?.name} name="name" placeholder="e.g. Replace HVAC filter" required />
       </Field>
@@ -110,7 +114,7 @@ function EquipmentFields({
   houses: { id: string; name: string }[];
   rooms: { id: string; houseId: string; name: string }[];
 }>) {
-  const inputClass = "w-full rounded-lg border border-slate-700 bg-slate-950/70 px-3 py-2 text-sm text-slate-100 outline-none transition placeholder:text-slate-600 focus:border-cyan-400 focus:ring-2 focus:ring-cyan-400/20";
+  const inputClass = "w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900 outline-none transition placeholder:text-slate-500 focus:border-cyan-400 focus:ring-2 focus:ring-cyan-400/20";
 
   return (
     <div className="grid gap-4 sm:grid-cols-2">
@@ -219,38 +223,50 @@ export default async function Home() {
 
   return (
     <main className="mx-auto min-h-screen max-w-7xl px-5 py-10 sm:px-8 lg:px-10">
-      <header className="flex flex-col gap-5 border-b border-slate-800 pb-8 sm:flex-row sm:items-end sm:justify-between">
+      <header className="flex flex-col gap-5 border-b border-slate-200 pb-8 sm:flex-row sm:items-end sm:justify-between">
         <div>
-          <p className="text-sm font-semibold tracking-[0.2em] text-cyan-300">HOMEOS</p>
-          <h1 className="mt-3 text-3xl font-semibold tracking-tight text-white sm:text-4xl">Equipment Registry</h1>
-          <p className="mt-2 max-w-2xl text-slate-400">Track the systems and appliances that keep your home running.</p>
+          <p className="text-sm font-semibold uppercase tracking-[0.25em] text-cyan-700">HOMEOS</p>
+          <h1 className="mt-3 text-3xl font-semibold tracking-tight text-slate-950 sm:text-4xl">Equipment Registry</h1>
+          <p className="mt-2 max-w-2xl text-slate-600">Track the systems and appliances that keep your home running.</p>
         </div>
-        <div className="grid grid-cols-2 gap-3 text-center">
-          <div className="rounded-xl border border-slate-800 bg-slate-900/60 px-4 py-3"><p className="text-2xl font-semibold text-white">{equipment.length}</p><p className="text-xs text-slate-400">Assets tracked</p></div>
-          <div className="rounded-xl border border-slate-800 bg-slate-900/60 px-4 py-3"><p className="text-2xl font-semibold text-amber-300">{dueSoon}</p><p className="text-xs text-slate-400">Maintenance due</p></div>
+        <div className="grid grid-cols-1 gap-3 text-center sm:grid-cols-2">
+          <div className="rounded-2xl border border-slate-200 bg-white px-4 py-4 shadow-sm"><p className="text-2xl font-semibold text-slate-900">{equipment.length}</p><p className="text-xs text-slate-500">Assets tracked</p></div>
+          <div className="rounded-2xl border border-slate-200 bg-white px-4 py-4 shadow-sm"><p className="text-2xl font-semibold text-cyan-700">{dueSoon}</p><p className="text-xs text-slate-500">Maintenance due</p></div>
         </div>
       </header>
 
-      <section className="mt-8 rounded-2xl border border-slate-800 bg-slate-900/60 p-5 shadow-2xl shadow-slate-950/30 sm:p-7">
-        <h2 className="text-xl font-semibold text-white">Add equipment</h2>
-        <p className="mt-1 text-sm text-slate-400">Start with the basics; you can update the rest later.</p>
-        {houses.length && categories.length ? (
-          <form action={createEquipment} className="mt-6">
-            <EquipmentFields categories={categories} houses={houses} rooms={rooms} />
-            <button className="mt-5 rounded-lg bg-cyan-300 px-4 py-2.5 text-sm font-semibold text-slate-950 transition hover:bg-cyan-200" type="submit">Add equipment</button>
-          </form>
-        ) : (
-          <p className="mt-4 rounded-lg border border-amber-400/20 bg-amber-400/10 p-4 text-sm text-amber-200">Create at least one house and equipment category in Prisma Studio before adding equipment.</p>
-        )}
+      <section className="mt-8 rounded-2xl border border-slate-200 bg-white p-5 shadow-sm sm:p-7">
+        <details className="group" open>
+          <summary className="flex cursor-pointer items-center justify-between gap-4 text-lg font-semibold text-slate-900 transition group-open:text-cyan-700">
+            <span>Add equipment</span>
+            <span className="text-sm text-slate-500">Start with the basics; you can update the rest later.</span>
+          </summary>
+          <div className="mt-6">
+            {houses.length && categories.length ? (
+              <form action={createEquipment} className="space-y-6">
+                <EquipmentFields categories={categories} houses={houses} rooms={rooms} />
+                <button className="rounded-2xl bg-cyan-700 px-5 py-3 text-sm font-semibold text-white transition hover:bg-cyan-600" type="submit">Add equipment</button>
+              </form>
+            ) : (
+              <p className="rounded-2xl border border-amber-200 bg-amber-100 p-4 text-sm text-amber-700">Create at least one house and equipment category in Prisma Studio before adding equipment.</p>
+            )}
+          </div>
+        </details>
       </section>
 
       <section className="mt-10">
-        <div className="flex items-end justify-between gap-4">
-          <div><h2 className="text-xl font-semibold text-white">Your equipment</h2><p className="mt-1 text-sm text-slate-400">Every record can hold its identity, condition, warranty, and maintenance dates.</p></div>
-        </div>
-        <div className="mt-5 grid gap-4">
-          {equipment.map((item) => (
-            <article className="rounded-2xl border border-slate-800 bg-slate-900/60 p-5" key={item.id}>
+        <details className="group rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
+          <summary className="flex cursor-pointer items-center justify-between gap-4 text-xl font-semibold text-slate-900 transition group-open:text-cyan-700">
+            <div>
+              <div>Your equipment</div>
+              <p className="mt-1 text-sm text-slate-500">Every record can hold its identity, condition, warranty, and maintenance dates.</p>
+            </div>
+            <Link href="/house-components" className="rounded-full border border-cyan-700 bg-cyan-50 px-4 py-2 text-sm font-semibold text-cyan-700 transition hover:bg-cyan-100">House components</Link>
+          </summary>
+          </details>
+          <div className="mt-6 grid gap-4">
+            {equipment.map((item) => (
+              <article className="rounded-2xl border border-slate-200 bg-slate-50 p-5 shadow-sm" key={item.id}>
               <div className="flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
                 <div>
                   <div className="flex flex-wrap items-center gap-2"><h3 className="text-lg font-semibold text-white">{item.name}</h3><span className={`rounded-full px-2.5 py-1 text-xs font-medium ring-1 ${conditionClasses[item.condition]}`}>{conditionLabels[item.condition]}</span></div>
@@ -286,7 +302,7 @@ export default async function Home() {
                           <summary className="cursor-pointer text-sm font-medium text-cyan-300">Edit schedule</summary>
                           <form action={updateMaintenanceTask} className="mt-4">
                             <input name="id" type="hidden" value={task.id} />
-                            <MaintenanceFields equipmentId={item.id} task={task} />
+                            <MaintenanceFields equipmentId={item.id} houseId={item.houseId} task={task} />
                             <button className="mt-4 rounded-lg border border-slate-700 bg-slate-800 px-3 py-2 text-sm font-semibold text-white transition hover:border-cyan-400 hover:text-cyan-200" type="submit">Save schedule</button>
                           </form>
                         </details>
@@ -298,7 +314,7 @@ export default async function Home() {
                 <details className="mt-4">
                   <summary className="cursor-pointer text-sm font-medium text-cyan-300">Add maintenance task</summary>
                   <form action={createMaintenanceTask} className="mt-4 rounded-xl border border-slate-800 bg-slate-950/40 p-4">
-                    <MaintenanceFields equipmentId={item.id} />
+                    <MaintenanceFields equipmentId={item.id} houseId={item.houseId} />
                     <button className="mt-4 rounded-lg bg-cyan-300 px-3 py-2 text-sm font-semibold text-slate-950 transition hover:bg-cyan-200" type="submit">Add schedule</button>
                   </form>
                 </details>

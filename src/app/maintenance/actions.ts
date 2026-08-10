@@ -81,7 +81,8 @@ function taskValues(formData: FormData) {
   const nextDueAt = optionalDate(formData, "nextDueAt") ?? new Date(Date.now() + recurrenceDays * 86_400_000);
 
   return {
-    equipmentId: requiredString(formData, "equipmentId"),
+    houseId: requiredString(formData, "houseId"),
+    equipmentId: optionalString(formData, "equipmentId"),
     name: requiredString(formData, "name"),
     recurrenceDays,
     estimatedCost: optionalNonNegativeAmount(formData, "estimatedCost"),

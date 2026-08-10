@@ -1,189 +1,187 @@
 # HomeOS
 
-HomeOS is a local-first home management system. It is being built for one homeowner on one computer and will eventually organize home equipment, maintenance, documents, repairs, bills, expenses, insurance, projects, and inventory in one place.
+HomeOS is a local-first home management system for a single homeowner running on their machine. It organizes home equipment, maintenance schedules, components, repairs, and associated documents. The app is built with Next.js (App Router), TypeScript, Tailwind CSS, and Prisma talking to a local PostgreSQL database.
 
-The initial release does not require accounts or cloud hosting. Your data lives in PostgreSQL on the computer running the app.
+This README explains how to run the app, manage the database, regenerate Prisma artifacts after schema changes, and work with the sample data.
 
-## Current status
+## Brief project summary (what it does right now)
 
-The application foundation and first database slice are ready:
-
-- Next.js, TypeScript, Tailwind CSS, and ESLint are configured.
-- PostgreSQL 16 runs locally.
-- Prisma manages the database schema and migrations.
-- The first data models are in place: `House`, `Room`, `EquipmentCategory`, and `Equipment`.
-- Seed data creates one sample house, two rooms, two categories, and two equipment records.
-- The Equipment Registry is available at the app home page. It lists equipment and supports adding or editing records.
-- The Maintenance Manager adds adjustable recurring schedules, completion history, and automatic next-due-date updates.
-
-Not built yet: documents, contractors, repairs, bills, payments, expenses, inventory, insurance, reminders, dashboard, notifications, and AI assistant.
-
-## Architecture
-
-```text
-Next.js UI (src/app)
-        |
-        v
-Application/service layer (to be added as features need it)
-        |
-        v
-Prisma client (src/lib/prisma.ts)
-        |
-        v
-PostgreSQL 16 (local `homeos` database)
-```
-
-The application will keep business logic out of page components. For example, completing a maintenance task will later be handled by a service that records history, updates equipment dates, schedules a reminder, and recalculates the Home Health Score together.
-
-## Project layout
-
-```text
-src/app/             Next.js routes, pages, and global styles
-src/app/equipment/   Server-side equipment create and update actions
-src/lib/prisma.ts    Shared Prisma database client
-prisma/schema.prisma Database schema and relationships
-prisma/migrations/   Immutable database migration history
-prisma/seed.ts       Repeatable sample-data seed script
-.env                 Local database connection (not committed)
-.env.example         Connection template for another computer
-```
-
-## Database models
-
-All current records use UUID primary keys, `created_at`, `updated_at`, and `deleted_at` for soft deletion.
-
-| Model | Purpose | Key relationships |
-| --- | --- | --- |
-| `House` | The property being managed. | Has many rooms and equipment records. |
-| `Room` | A physical place in a house, such as Kitchen or Basement. | Belongs to one house; may contain equipment. |
-| `EquipmentCategory` | Shared classification, such as Heating & Cooling or Appliances. | Has many equipment records. |
-| `Equipment` | A trackable home asset. | Belongs to a house and category; optionally belongs to a room. |
-| `MaintenanceTask` | A recurring maintenance schedule for one equipment record. | Has a flexible recurrence in days and many completion-history entries. |
-| `MaintenanceHistory` | A permanent record that maintenance was completed. | Belongs to one maintenance task and equipment record. |
-
-`Equipment` already supports manufacturer/model/serial information, purchase and installation dates/cost, expected lifespan, warranty expiration, condition, maintenance dates, and notes.
-
-Planned models will connect to this base: maintenance tasks and history, documents, contractors, repairs, bills and payments, expenses, insurance policies, inventory, projects, reminders, and notifications.
+- Tracks `House`, `Room`, `EquipmentCategory`, `Equipment`, `HouseComponent`, `MaintenanceTask`, `MaintenanceHistory`, `Repair`, `Document`, and `ServiceProvider`.
+- Home page (`/`) is an Equipment Registry: list equipment, view and edit metadata, add maintenance tasks, and mark tasks complete.
+- `House Components` page lets you add and manage property components (roof, pool, deck, etc.) with recurring maintenance.
+- Server actions handle create/update flows from HTML forms using a singleton Prisma client at `src/lib/prisma.ts`.
+- Maintenance completion runs inside a transaction to create `MaintenanceHistory` and update task/equipment/component dates atomically (`src/lib/maintenance.ts`).
 
 ## Prerequisites
 
-- Node.js 20.9 or newer
-- PostgreSQL 16
-- npm
+- Node.js 20.9 or newer (Homebrew path example used below)
+- PostgreSQL 16 running locally
+- `npm` (or your package manager of choice)
 
-On the current Mac, Node 20 and PostgreSQL 16 are installed through Homebrew. Because an older Node is also installed globally, prefix npm commands with the Node 20 path:
+On macOS with Homebrew the environment uses a Node 20 shim. Example prefix used in commands below:
+
+```sh
+PATH="/opt/homebrew/opt/node@20/bin:$PATH" <command>
+```
+
+## Start the app (development)
+
+1. Ensure PostgreSQL is running:
+
+```sh
+brew services start postgresql@16
+```
+
+2. Install dependencies (first time only or when they change):
+
+```sh
+PATH="/opt/homebrew/opt/node@20/bin:$PATH" npm install
+```
+
+3. Copy the environment template and edit `.env` if needed:
+
+```sh
+cp .env.example .env
+# edit .env to set DATABASE_URL if necessary
+```
+
+4. Run the dev server (binds to loopback by default):
 
 ```sh
 PATH="/opt/homebrew/opt/node@20/bin:$PATH" npm run dev
 ```
 
-## Run HomeOS
+5. Visit http://localhost:3000
 
-1. Start PostgreSQL if it is not already running:
+## Database: common tasks and commands
 
-   ```sh
-   brew services start postgresql@16
-   ```
+All database commands should be run from the project root. If you use Homebrew Node 20 on macOS, prefix commands with the PATH variable shown above.
 
-2. Install project packages (only needed after cloning or when dependencies change):
-
-   ```sh
-   PATH="/opt/homebrew/opt/node@20/bin:$PATH" npm install
-   ```
-
-3. Create `.env` from the example if it does not exist:
-
-   ```sh
-   cp .env.example .env
-   ```
-
-4. Start the development server. The project uses Turbopack and is restricted to your Mac's loopback address by default:
-
-   ```sh
-   PATH="/opt/homebrew/opt/node@20/bin:$PATH" npm run dev
-   ```
-
-5. Open [http://localhost:3000](http://localhost:3000).
-
-## Database commands
-
-Run these from the project root with the Node 20 prefix.
+- Regenerate Prisma client (run after editing `prisma/schema.prisma`):
 
 ```sh
-# Generate Prisma's TypeScript database client after schema changes
 PATH="/opt/homebrew/opt/node@20/bin:$PATH" npm run db:generate
+```
 
-# Create and apply a new development migration after editing prisma/schema.prisma
-PATH="/opt/homebrew/opt/node@20/bin:$PATH" npm run db:migrate -- --name describe_your_change
+- Create and apply a new migration (interactive dev flow):
 
-# Load the idempotent sample house data
-PATH="/opt/homebrew/opt/node@20/bin:$PATH" npm run db:seed
+```sh
+PATH="/opt/homebrew/opt/node@20/bin:$PATH" npm run db:migrate -- --name describe_change
+```
 
-# Open Prisma Studio, a local database browser
+- Open Prisma Studio (browser DB explorer):
+
+```sh
 PATH="/opt/homebrew/opt/node@20/bin:$PATH" npm run db:studio
 ```
 
-Do not edit files inside `prisma/migrations/` after they have been shared or applied. Change `prisma/schema.prisma`, then create a new migration.
+- Run the repeatable seed script (idempotent upserts):
 
-## Equipment Registry
+```sh
+PATH="/opt/homebrew/opt/node@20/bin:$PATH" npm run db:seed
+```
 
-The homepage is the first HomeOS feature screen. It reads live records from the local database and lets you:
+- Backup the database (pg_dump, adjust to your environment):
 
-- view every non-deleted equipment record;
-- see category, room, house, condition, and next maintenance date;
-- add an appliance or home system; and
-- edit its details, including lifecycle, warranty, and maintenance fields.
+```sh
+# make a compressed dump
+pg_dump -Fc "$DATABASE_URL" -f ~/homeos-backup-$(date +%F).dump
+```
 
-To add equipment, at least one house and equipment category must exist. The supplied seed data creates a sample set; use Prisma Studio to change or extend houses, rooms, and categories until their HomeOS interfaces are built.
+## Editing the database
 
-## Maintenance Manager
+Preferred: use Prisma Studio for quick edits, adds, and deletes. Studio respects your schema and shows relations.
 
-Expand any equipment card to manage its maintenance schedule. You can add a task, set its recurrence in days, adjust its next due date, and include an estimated cost, duration, and instructions.
+Alternative: psql for direct SQL (useful for batch fixes or backups).
 
-Selecting **Mark complete** is an event-driven workflow. In one database transaction, HomeOS:
+Examples:
 
-1. creates an immutable `MaintenanceHistory` entry;
-2. updates the task’s last-completed and next-due dates; and
-3. updates the related equipment’s last- and next-maintenance dates.
+- Inspect maintenance tasks with missing house reference (SQL):
 
-For example, changing a filter schedule from 90 to 120 days is simply an edit to that task’s **Repeat every (days)** field. The next completion uses the new interval.
+```sh
+psql "$DATABASE_URL" -c "SELECT id, name, equipment_id, house_component_id FROM maintenance_tasks WHERE house_id IS NULL;"
+```
 
-## Set up on another Mac
+- Assign those tasks to the sample house (replace the UUID if you use a different sample house):
 
-1. Install Node 20 and PostgreSQL 16:
+```sh
+psql "$DATABASE_URL" -c "UPDATE maintenance_tasks SET house_id = '00000000-0000-4000-8000-000000000001' WHERE house_id IS NULL;"
+```
 
-   ```sh
-   brew install node@20 postgresql@16
-   brew services start postgresql@16
-   ```
+- Delete maintenance tasks with null house (dangerous; backup first):
 
-2. Create the local project database. The `CREATEDB` permission lets Prisma create temporary development shadow databases during migrations.
+```sh
+psql "$DATABASE_URL" -c "DELETE FROM maintenance_tasks WHERE house_id IS NULL;"
+```
 
-   ```sh
-   /opt/homebrew/opt/postgresql@16/bin/createuser homeos
-   /opt/homebrew/opt/postgresql@16/bin/createdb -O homeos homeos
-   /opt/homebrew/opt/postgresql@16/bin/psql -d postgres -c 'ALTER ROLE homeos CREATEDB'
-   ```
+## Working with sample data (seed)
 
-3. Copy or clone this repository, then run:
+The seed script in `prisma/seed.ts` uses `upsert` so it can be re-run without creating duplicate records.
 
-   ```sh
-   cp .env.example .env
-   PATH="/opt/homebrew/opt/node@20/bin:$PATH" npm install
-   PATH="/opt/homebrew/opt/node@20/bin:$PATH" npm run db:generate
-   PATH="/opt/homebrew/opt/node@20/bin:$PATH" npm run db:migrate
-   PATH="/opt/homebrew/opt/node@20/bin:$PATH" npm run db:seed
-   PATH="/opt/homebrew/opt/node@20/bin:$PATH" npm run dev
-   ```
+- To (re)load sample data:
 
-## Quality checks
+```sh
+PATH="/opt/homebrew/opt/node@20/bin:$PATH" npm run db:seed
+```
+
+- The seed creates a sample house with id `00000000-0000-4000-8000-000000000001` and related rooms/equipment. You can reference this id when repairing or remapping sample rows.
+
+## After schema edits: regenerate client and migrate
+
+1. Edit `prisma/schema.prisma`.
+2. Create/apply a migration locally:
+
+```sh
+PATH="/opt/homebrew/opt/node@20/bin:$PATH" npm run db:migrate -- --name describe_change
+```
+
+3. Regenerate the Prisma client:
+
+```sh
+PATH="/opt/homebrew/opt/node@20/bin:$PATH" npm run db:generate
+```
+
+4. (Optional) Re-run seed if you depend on sample data:
+
+```sh
+PATH="/opt/homebrew/opt/node@20/bin:$PATH" npm run db:seed
+```
+
+## Troubleshooting common issues
+
+- Prisma Studio error about engine or unexpected nulls: check `prisma/schema.prisma` vs actual DB rows. If Studio complains about a non-nullable field and you have nulls, either fix the null rows (SQL) or make the field optional in the schema and create a migration.
+- `npm` not found in sandbox/VS Code: run commands in your normal macOS terminal where Homebrew Node is on PATH, or prefix commands as shown above.
+- TypeScript errors after schema changes: run `npm run db:generate` to refresh `@prisma/client` types.
+
+## Developer checklist before committing
+
+1. Run typecheck and lint locally:
 
 ```sh
 PATH="/opt/homebrew/opt/node@20/bin:$PATH" npm run typecheck
 PATH="/opt/homebrew/opt/node@20/bin:$PATH" npm run lint
-PATH="/opt/homebrew/opt/node@20/bin:$PATH" npm run build
 ```
 
-## Next development slice
+2. If you changed `prisma/schema.prisma`, create and commit the migration folder under `prisma/migrations/` (use `npm run db:migrate` locally.)
+3. Regenerate the Prisma client and do not commit `node_modules` or `@prisma/client` files — they are generated artifacts.
+4. Run the seed locally if needed and confirm the UI in the browser.
 
-Build document storage and linking. Documents will attach to equipment, maintenance, repairs, contractors, and insurance records.
+## What to commit
+
+- Commit source changes only: `prisma/schema.prisma`, `prisma/seed.ts`, `src/**/*`, `prisma/migrations/*` (the migration folder produced by `prisma migrate`).
+- Do NOT commit `node_modules/` or compiled/generated runtime artifacts.
+
+## Where to go next (notes)
+
+- Consider adding a small `scripts/db-fix-null-houseid.ts` script that runs a safe SQL fix or uses Prisma to remap null `houseId` values to a chosen house. Running fixes through Prisma gives you the type-safety benefit.
+- Improve UI color consistency across `src/app/page.tsx` (some cards still use dark colors after the light theme refactor).
+- Add a documented backup/restore section for recovery.
+
+---
+
+If you want, I can:
+- prepare a migration file and the exact `prisma migrate` command to run locally; or
+- add a helper script that remaps null `maintenance_tasks.house_id` rows to the sample house and run it using `tsx` (safe, with a dry-run mode).
+
+Which would you prefer next?
+

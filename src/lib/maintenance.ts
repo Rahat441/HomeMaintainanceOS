@@ -17,7 +17,7 @@ export async function completeMaintenanceTask(taskId: string) {
   return prisma.$transaction(async (tx) => {
     const task = await tx.maintenanceTask.findFirst({
       where: { id: taskId, deletedAt: null },
-      select: { equipmentId: true, recurrenceDays: true },
+      select: { equipmentId: true, houseComponentId: true, recurrenceDays: true },
     });
 
     if (!task) {
@@ -29,7 +29,8 @@ export async function completeMaintenanceTask(taskId: string) {
     const history = await tx.maintenanceHistory.create({
       data: {
         maintenanceTaskId: taskId,
-        equipmentId: task.equipmentId,
+        equipmentId: task.equipmentId ?? undefined,
+        houseComponentId: task.houseComponentId ?? undefined,
         completedAt,
       },
     });
@@ -39,10 +40,19 @@ export async function completeMaintenanceTask(taskId: string) {
       data: { lastCompletedAt: completedAt, nextDueAt },
     });
 
-    await tx.equipment.update({
-      where: { id: task.equipmentId },
-      data: { lastMaintenanceAt: completedAt, nextMaintenanceAt: nextDueAt },
-    });
+    if (task.equipmentId) {
+      await tx.equipment.update({
+        where: { id: task.equipmentId },
+        data: { lastMaintenanceAt: completedAt, nextMaintenanceAt: nextDueAt },
+      });
+    }
+
+    if (task.houseComponentId) {
+      await tx.houseComponent.update({
+        where: { id: task.houseComponentId },
+        data: { lastInspectionAt: completedAt, nextMaintenanceAt: nextDueAt },
+      });
+    }
 
     return history;
   });
