@@ -1,0 +1,186 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>HomeOS — Documentation</title>
+  <style>
+    body { font-family: Inter, system-ui, -apple-system, 'Segoe UI', Roboto, 'Helvetica Neue', Arial; margin: 24px; color: #0f172a; background: #f8fafc; }
+    h1 { font-size: 1.6rem; margin-bottom: 0.25rem }
+    summary { font-weight: 600; cursor: pointer; padding: 10px; background: #fff; border-radius: 8px; box-shadow: 0 1px 2px rgba(2,6,23,0.06); }
+    details { margin: 12px 0; }
+    .content { padding: 12px 16px; background: #fff; border-radius: 8px; box-shadow: 0 1px 2px rgba(2,6,23,0.04); margin-top: 8px; }
+    code { background: #0f172acc; color: #fff; padding: 2px 6px; border-radius: 4px; font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, 'Roboto Mono', monospace; }
+    pre { background: #0b1220; color: #e6eef8; padding: 12px; border-radius: 8px; overflow:auto }
+    .cols { display:flex; gap:12px; }
+    @media (max-width:800px){ .cols{flex-direction:column} }
+  </style>
+</head>
+<body>
+  <h1>HomeOS — Developer Documentation</h1>
+  <p>Local-first home management app. Click sections below to expand.</p>
+
+  <details open>
+    <summary>Project Overview</summary>
+    <div class="content">
+      <p>This repository implements a local-first home management app focused on household assets and recurring maintenance. Core capabilities include:</p>
+      <ul>
+        <li><strong>Data models:</strong> `House`, `Room`, `EquipmentCategory`, `Equipment`, `HouseComponent`, `MaintenanceTask`, `MaintenanceHistory`, `Repair`, `Document`, `ServiceProvider`.</li>
+        <li><strong>Maintenance workflows:</strong> create recurring tasks, mark completion (transactionally creates `MaintenanceHistory`), schedule next due dates, and manage costs/notes.</li>
+        <li><strong>Component & repair tracking:</strong> model house components (roof, deck, pool, etc.), log repairs and link `ServiceProvider` records and documents.</li>
+        <li><strong>Server actions:</strong> form-driven create/update flows implemented with Next.js server actions and a shared Prisma client at <code>src/lib/prisma.ts</code>.</li>
+        <li><strong>UI pages:</strong> Equipment Registry (home page), House Components manager, Repairs, Documents, and a lightweight admin seed/reset workflow.</li>
+        <li><strong>Tech stack:</strong> Next.js (App Router), React + TypeScript, Tailwind CSS, Prisma v7 with PostgreSQL, and small CLI helpers in <code>scripts/</code>.</li>
+      </ul>
+      <p>Developer entry points:</p>
+      <ul>
+        <li><code>src/app/page.tsx</code> — main Equipment Registry UI and queries.</li>
+        <li><code>src/app/*/actions.ts</code> — server actions that persist user changes.</li>
+        <li><code>src/lib/maintenance.ts</code> — transactional maintenance completion logic.</li>
+        <li><code>prisma/schema.prisma</code> and <code>prisma/seed.ts</code> — database schema and idempotent sample data.</li>
+        <li><code>scripts/reset-and-seed.ts</code> — dry-run and destructive reset helper (use <code>--yes</code> to execute).</li>
+      </ul>
+    </div>
+  </details>
+
+  <details>
+    <summary>Prerequisites</summary>
+    <div class="content">
+      <ul>
+        <li>Node.js 20.9+ (Homebrew recommended on macOS)</li>
+        <li>PostgreSQL 16 (local)</li>
+        <li><code>npm</code> or other package manager</li>
+      </ul>
+      <p>Mac example prefix:</p>
+      <pre>PATH="/opt/homebrew/opt/node@20/bin:$PATH" &lt;command&gt;</pre>
+    </div>
+  </details>
+
+  <details>
+    <summary>Technology Stack & Versions</summary>
+    <div class="content">
+      <p>Primary technologies used in this project and how they relate:</p>
+      <ul>
+        <li><strong>Node.js</strong> — runtime for Next.js and scripts. Recommended: <code>>=20.9.0</code> (tested on <code>v20.20.2</code>).</li>
+        <li><strong>Next.js</strong> — App Router based framework used for the frontend and server actions. Version: <code>15.5.21</code>. Runs on Node and renders React pages.</li>
+        <li><strong>React</strong> — UI library (version <code>19.1.1</code>) used by Next.js pages and components.</li>
+        <li><strong>TypeScript</strong> — static types for the app. Version: <code>5.9.3</code>. Prisma generates TypeScript types consumed by the codebase.</li>
+        <li><strong>Tailwind CSS</strong> — utility-first CSS framework for styling. Version: <code>4.1.18</code>.</li>
+        <li><strong>Prisma (ORM)</strong> — database modeling, migrations, and generated client. CLI & tooling: <code>prisma</code> v<code>7.9.1</code>. Runtime client: <code>@prisma/client</code> v<code>7.9.1</code>. Schema defined in <code>prisma/schema.prisma</code>.</li>
+        <li><strong>Prisma runtime adapter</strong> — <code>@prisma/adapter-pg</code> v<code>7.9.1</code> (PostgreSQL adapter). Required by Prisma v7 at runtime to connect to the DB via <code>PrismaClient</code>.</li>
+        <li><strong>Database</strong> — PostgreSQL 16 (SQL dialect). Connection set via <code>DATABASE_URL</code> in <code>.env</code>. Use <code>psql</code>, <code>pg_dump</code> for administration.</li>
+        <li><strong>Seed & tools</strong> — <code>tsx</code> (v<code>4.21.0</code>) used to run TypeScript scripts like <code>prisma/seed.ts</code> and <code>scripts/reset-and-seed.ts</code>.</li>
+        <li><strong>Lint & format</strong> — ESLint (v in devDeps) and TypeScript checks via <code>npm run lint</code> and <code>npm run typecheck</code>.</li>
+      </ul>
+
+      <p>How they interact (high level):</p>
+      <ol>
+        <li>Developer runs Next.js (Node) — React renders UI; pages use server actions for form handlers.</li>
+        <li>Server actions import a shared <code>PrismaClient</code> (in <code>src/lib/prisma.ts</code>), which is constructed with <code>@prisma/adapter-pg</code> using the connection string from <code>process.env.DATABASE_URL</code>.</li>
+        <li><code>PrismaClient</code> issues SQL to PostgreSQL; the schema and migrations are managed via <code>prisma</code> CLI and <code>prisma/migrations</code>.</li>
+        <li><code>prisma generate</code> produces a TypeScript-safe client (<code>@prisma/client</code>) that provides typed model operations used across the codebase.</li>
+        <li>Seed scripts use the generated client to populate sample data (<code>prisma/seed.ts</code>), and helper scripts (in <code>scripts/</code>) orchestrate resets and mass changes.</li>
+      </ol>
+
+      <p>Useful commands (versions shown above):</p>
+      <pre>npm run db:generate   # regenerate @prisma/client types
+npm run db:migrate      # create/apply migrations
+npm run db:seed         # run seed with tsx</pre>
+    </div>
+  </details>
+
+  <details>
+    <summary>Start the app (development)</summary>
+    <div class="content">
+      <ol>
+        <li>Start Postgres: <code>brew services start postgresql@16</code></li>
+        <li>Install deps: <code>PATH="/opt/homebrew/opt/node@20/bin:$PATH" npm install</code></li>
+        <li>Copy env: <code>cp .env.example .env</code> and edit <code>DATABASE_URL</code></li>
+        <li>Run dev server: <code>PATH="/opt/homebrew/opt/node@20/bin:$PATH" npm run dev</code></li>
+      </ol>
+    </div>
+  </details>
+
+  <details>
+    <summary>Database: common commands</summary>
+    <div class="content">
+      <ul>
+        <li>Regenerate Prisma client: <code>npm run db:generate</code></li>
+        <li>Create/apply migration: <code>npm run db:migrate -- --name describe_change</code></li>
+        <li>Open Prisma Studio: <code>npm run db:studio</code></li>
+        <li>Run seed: <code>npm run db:seed</code></li>
+      </ul>
+    </div>
+  </details>
+
+  <details>
+    <summary>Prisma v7: runtime adapter & env</summary>
+    <div class="content">
+      <p>Prisma v7 requires a runtime driver adapter for direct DB connections. For PostgreSQL use <code>@prisma/adapter-pg</code>. The CLI reads <code>prisma.config.ts</code> while runtime code must pass an <code>adapter</code> to <code>PrismaClient</code>.</p>
+      <pre>npm install @prisma/adapter-pg dotenv</pre>
+      <p>Example:</p>
+      <pre>import 'dotenv/config';
+import { PrismaClient } from '@prisma/client';
+import { PrismaPg } from '@prisma/adapter-pg';
+
+const prisma = new PrismaClient({
+  adapter: new PrismaPg({ connectionString: process.env.DATABASE_URL }),
+});</pre>
+    </div>
+  </details>
+
+  <details>
+    <summary>Reset database from scratch (backup + recreate)</summary>
+    <div class="content">
+      <p>Full steps to drop and recreate the DB (local only). Back up first.</p>
+      <pre>pg_dump -Fc "$DATABASE_URL" -f ~/homeos-backup-$(date +%F).dump
+psql -c "DROP DATABASE IF EXISTS homeos;"
+psql -c "CREATE DATABASE homeos;"
+npm run db:migrate -- --name initial
+npm run db:generate
+npm run db:seed
+npm run db:studio</pre>
+    </div>
+  </details>
+
+  <details>
+    <summary>Reset-and-seed helper</summary>
+    <div class="content">
+      <p>The project includes <code>scripts/reset-and-seed.ts</code>. It does a dry-run by default and deletes rows in dependency order when run with <code>--yes</code>. Use with caution.</p>
+      <pre>npm run db:reset-seed
+npm run db:reset-seed -- --yes</pre>
+    </div>
+  </details>
+
+  <details>
+    <summary>Working with sample data (seed)</summary>
+    <div class="content">
+      <p>The seed creates a sample house with id <code>00000000-0000-4000-8000-000000000001</code>. The seed uses <code>upsert</code> so it can be safely re-run.</p>
+    </div>
+  </details>
+
+  <details>
+    <summary>Troubleshooting</summary>
+    <div class="content">
+      <ul>
+        <li>If Studio complains about missing <code>DATABASE_URL</code>, verify <code>.env</code> or pass <code>--url</code>.</li>
+        <li>If you see adapter errors, ensure <code>@prisma/adapter-pg</code> is installed and runtime code constructs <code>PrismaClient</code> with the adapter.</li>
+        <li>Type errors after schema edits: run <code>npm run db:generate</code>.</li>
+      </ul>
+    </div>
+  </details>
+
+  <details>
+    <summary>Developer checklist & commit guidance</summary>
+    <div class="content">
+      <ol>
+        <li>Run typecheck and lint: <code>npm run typecheck</code> and <code>npm run lint</code></li>
+        <li>When changing schema: run <code>npm run db:migrate</code> locally and commit generated migration folder</li>
+        <li>Do not commit <code>node_modules/</code> or generated runtime artifacts</li>
+      </ol>
+    </div>
+  </details>
+
+  <footer style="margin-top:24px;color:#6b7280">Generated README (HTML) — source: README.md</footer>
+</body>
+</html>

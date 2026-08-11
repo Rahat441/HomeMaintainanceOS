@@ -153,6 +153,77 @@ PATH="/opt/homebrew/opt/node@20/bin:$PATH" npm run db:seed
 - `npm` not found in sandbox/VS Code: run commands in your normal macOS terminal where Homebrew Node is on PATH, or prefix commands as shown above.
 - TypeScript errors after schema changes: run `npm run db:generate` to refresh `@prisma/client` types.
 
+## Prisma v7 (runtime adapter) and environment
+
+- Prisma v7 separates CLI/Schema config and runtime adapters. CLI commands read `prisma.config.ts` (or `schema.prisma` in older flows), while the running `PrismaClient` must be constructed with a driver adapter such as `@prisma/adapter-pg` for PostgreSQL.
+
+- Install the runtime adapter and dotenv locally (if not already installed):
+
+```sh
+PATH="/opt/homebrew/opt/node@20/bin:$PATH" npm install @prisma/adapter-pg dotenv
+```
+
+- In runtime code (examples in this repo):
+
+```ts
+import 'dotenv/config';
+import { PrismaClient } from '@prisma/client';
+import { PrismaPg } from '@prisma/adapter-pg';
+
+const prisma = new PrismaClient({
+	adapter: new PrismaPg({ connectionString: process.env.DATABASE_URL }),
+});
+```
+
+- CLI commands (migrate/generate/studio) rely on `prisma.config.ts` which should load `DATABASE_URL` (the repo provides a `prisma.config.ts` that reads `.env`). Ensure your `.env` has `DATABASE_URL` set.
+
+## Resetting the database from scratch (safe workflow)
+
+If you want to completely remove the current database and start fresh (drop, recreate, migrate, seed), follow these steps locally. Back up first.
+
+1. Backup your current DB:
+
+```sh
+pg_dump -Fc "$DATABASE_URL" -f ~/homeos-backup-$(date +%F).dump
+```
+
+2. Drop the database (example uses `psql`; adjust to your Postgres user/permissions):
+
+```sh
+psql -c "DROP DATABASE IF EXISTS homeos;"
+psql -c "CREATE DATABASE homeos;"
+```
+
+3. Apply migrations and regenerate the client:
+
+```sh
+PATH="/opt/homebrew/opt/node@20/bin:$PATH" npm run db:migrate -- --name initial
+PATH="/opt/homebrew/opt/node@20/bin:$PATH" npm run db:generate
+```
+
+4. Seed sample data:
+
+```sh
+PATH="/opt/homebrew/opt/node@20/bin:$PATH" npm run db:seed
+```
+
+5. Open Prisma Studio to inspect:
+
+```sh
+PATH="/opt/homebrew/opt/node@20/bin:$PATH" npm run db:studio
+```
+
+## Reset-and-seed helper script
+
+This repo includes `scripts/reset-and-seed.ts` which performs a dry-run of row counts by default and will delete rows in a dependency-safe order when you pass `--yes`. Usage:
+
+```sh
+PATH="/opt/homebrew/opt/node@20/bin:$PATH" npm run db:reset-seed
+PATH="/opt/homebrew/opt/node@20/bin:$PATH" npm run db:reset-seed -- --yes
+```
+
+Use caution: the `--yes` mode is destructive. Back up before running.
+
 ## Developer checklist before committing
 
 1. Run typecheck and lint locally:
