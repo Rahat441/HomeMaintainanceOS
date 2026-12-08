@@ -5,41 +5,64 @@
   <meta name="viewport" content="width=device-width,initial-scale=1" />
   <title>HomeOS — Documentation</title>
   <style>
+    :root { color-scheme: light; }
     body { font-family: Inter, system-ui, -apple-system, 'Segoe UI', Roboto, 'Helvetica Neue', Arial; margin: 24px; color: #0f172a; background: #f8fafc; }
-    h1 { font-size: 1.6rem; margin-bottom: 0.25rem }
-    summary { font-weight: 600; cursor: pointer; padding: 10px; background: #fff; border-radius: 8px; box-shadow: 0 1px 2px rgba(2,6,23,0.06); }
-    details { margin: 12px 0; }
-    .content { padding: 12px 16px; background: #fff; border-radius: 8px; box-shadow: 0 1px 2px rgba(2,6,23,0.04); margin-top: 8px; }
-    code { background: #0f172acc; color: #fff; padding: 2px 6px; border-radius: 4px; font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, 'Roboto Mono', monospace; }
-    pre { background: #0b1220; color: #e6eef8; padding: 12px; border-radius: 8px; overflow:auto }
-    .cols { display:flex; gap:12px; }
-    @media (max-width:800px){ .cols{flex-direction:column} }
+    h1 { font-size: 2rem; margin-bottom: 0.25rem; }
+    p.lead { font-size: 1rem; margin-top: 0; color: #475569; max-width: 56rem; }
+    summary { font-weight: 700; cursor: pointer; padding: 16px 18px; background: #fff; border-radius: 14px; box-shadow: 0 8px 24px rgba(15, 23, 42, 0.08); display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+    summary:hover { background: #f8fafc; }
+    details { margin: 18px 0; }
+    .content { padding: 20px 22px; background: #fff; border-radius: 18px; box-shadow: 0 8px 24px rgba(15, 23, 42, 0.06); margin-top: 12px; }
+    code { background: #0f172acc; color: #f8fafc; padding: 2px 6px; border-radius: 6px; font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, 'Roboto Mono', monospace; }
+    pre { background: #020617; color: #e2e8f0; padding: 16px; border-radius: 14px; overflow:auto; line-height: 1.6; }
+    ul, ol { margin-left: 1.2rem; }
+    .top-actions { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 18px; }
+    .button { display: inline-flex; align-items: center; justify-content: center; padding: 10px 16px; border-radius: 999px; border: 1px solid transparent; background: #0f172a; color: #fff; text-decoration: none; font-weight: 600; transition: background 0.2s ease, transform 0.2s ease; }
+    .button:hover { background: #1e293b; transform: translateY(-1px); }
+    .badge { display: inline-flex; align-items: center; padding: 6px 10px; border-radius: 999px; font-size: 0.8rem; background: #e2e8f0; color: #0f172a; margin: 2px 4px 2px 0; }
+    .section-grid { display:grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap:16px; }
+    .card { background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 16px; padding: 18px; }
+    .card h3 { margin-top: 0; }
+    @media (max-width:900px) { .section-grid { grid-template-columns: 1fr; } }
   </style>
 </head>
 <body>
   <h1>HomeOS — Developer Documentation</h1>
-  <p>Local-first home management app. Click sections below to expand.</p>
+  <p class="lead">A local-first home maintenance system built with Next.js, Prisma, PostgreSQL, and Tailwind. The HTML version is organized into quick categories, concise sections, and interactive reference cards.</p>
+  <div class="top-actions">
+    <a class="button" href="#overview">Overview</a>
+    <a class="button" href="#tech-stack">Tech Stack</a>
+    <a class="button" href="#start-app">Start App</a>
+    <a class="button" href="#db-commands">Database</a>
+    <a class="button" href="#model-records">Add Records</a>
+  </div>
 
   <details open>
-    <summary>Project Overview</summary>
+    <summary id="overview">Project Overview</summary>
     <div class="content">
-      <p>This repository implements a local-first home management app focused on household assets and recurring maintenance. Core capabilities include:</p>
-      <ul>
-        <li><strong>Data models:</strong> `House`, `Room`, `EquipmentCategory`, `Equipment`, `HouseComponent`, `MaintenanceTask`, `MaintenanceHistory`, `Repair`, `Document`, `ServiceProvider`.</li>
-        <li><strong>Maintenance workflows:</strong> create recurring tasks, mark completion (transactionally creates `MaintenanceHistory`), schedule next due dates, and manage costs/notes.</li>
-        <li><strong>Component & repair tracking:</strong> model house components (roof, deck, pool, etc.), log repairs and link `ServiceProvider` records and documents.</li>
-        <li><strong>Server actions:</strong> form-driven create/update flows implemented with Next.js server actions and a shared Prisma client at <code>src/lib/prisma.ts</code>.</li>
-        <li><strong>UI pages:</strong> Equipment Registry (home page), House Components manager, Repairs, Documents, and a lightweight admin seed/reset workflow.</li>
-        <li><strong>Tech stack:</strong> Next.js (App Router), React + TypeScript, Tailwind CSS, Prisma v7 with PostgreSQL, and small CLI helpers in <code>scripts/</code>.</li>
-      </ul>
-      <p>Developer entry points:</p>
-      <ul>
-        <li><code>src/app/page.tsx</code> — main Equipment Registry UI and queries.</li>
-        <li><code>src/app/*/actions.ts</code> — server actions that persist user changes.</li>
-        <li><code>src/lib/maintenance.ts</code> — transactional maintenance completion logic.</li>
-        <li><code>prisma/schema.prisma</code> and <code>prisma/seed.ts</code> — database schema and idempotent sample data.</li>
-        <li><code>scripts/reset-and-seed.ts</code> — dry-run and destructive reset helper (use <code>--yes</code> to execute).</li>
-      </ul>
+      <div class="section-grid">
+        <div class="card">
+          <h3>What it does</h3>
+          <ul>
+            <li>Tracks houses, rooms, equipment, maintenance, repairs, documents, and providers.</li>
+            <li>Supports recurring tasks and maintenance completion history.</li>
+            <li>Links repairs to house components and service providers.</li>
+            <li>Uses server actions for form-backed creation and updates.</li>
+          </ul>
+        </div>
+        <div class="card">
+          <h3>Key entry points</h3>
+          <ul>
+            <li><code>src/app/page.tsx</code> — equipment registry and main dashboard.</li>
+            <li><code>src/app/*/actions.ts</code> — server-side form handlers.</li>
+            <li><code>src/lib/maintenance.ts</code> — task completion transaction logic.</li>
+            <li><code>prisma/schema.prisma</code> — DB schema definitions.</li>
+            <li><code>scripts/reset-and-seed.ts</code> — data reset helper.</li>
+          </ul>
+        </div>
+      </div>
+
+      <p class="lead">The app is built with Next.js + React, styled with Tailwind CSS, and backed by PostgreSQL through Prisma. Server actions and helper scripts keep the workflow simple and deterministic.</p>
     </div>
   </details>
 
@@ -102,23 +125,45 @@ npm run db:seed         # run seed with tsx</pre>
   </details>
 
   <details>
-    <summary>Database: common commands</summary>
+    <summary id="db-commands">Database: common commands</summary>
     <div class="content">
-      <ul>
-        <li>Regenerate Prisma client: <code>npm run db:generate</code></li>
-        <li>Create/apply migration: <code>npm run db:migrate -- --name describe_change</code></li>
-        <li>Open Prisma Studio: <code>npm run db:studio</code></li>
-        <li>Run seed: <code>npm run db:seed</code></li>
-      </ul>
+      <div class="section-grid">
+        <div class="card">
+          <h3>Common scripts</h3>
+          <ul>
+            <li><code>npm run db:generate</code> — regenerate Prisma client types.</li>
+            <li><code>npm run db:migrate -- --name describe_change</code> — create/apply migration.</li>
+            <li><code>npm run db:studio</code> — open Prisma Studio.</li>
+            <li><code>npm run db:seed</code> — run seed script.</li>
+          </ul>
+        </div>
+        <div class="card">
+          <h3>Quick notes</h3>
+          <ul>
+            <li>Always back up before destructive SQL or reset operations.</li>
+            <li>Use the sample house ID <code>00000000-0000-4000-8000-000000000001</code> for remapping.</li>
+            <li>Use <code>--yes</code> with <code>npm run db:reset-seed</code> only after you confirm the dry-run output.</li>
+          </ul>
+        </div>
+      </div>
     </div>
   </details>
 
   <details>
-    <summary>Prisma v7: runtime adapter & env</summary>
+    <summary id="tech-stack">Prisma v7: runtime adapter & env</summary>
     <div class="content">
-      <p>Prisma v7 requires a runtime driver adapter for direct DB connections. For PostgreSQL use <code>@prisma/adapter-pg</code>. The CLI reads <code>prisma.config.ts</code> while runtime code must pass an <code>adapter</code> to <code>PrismaClient</code>.</p>
-      <pre>npm install @prisma/adapter-pg dotenv</pre>
-      <p>Example:</p>
+      <div class="section-grid">
+        <div class="card">
+          <h3>Runtime adapter</h3>
+          <p>Prisma v7 requires a runtime driver adapter for direct DB connections.</p>
+          <p>For PostgreSQL, install:</p>
+          <pre>npm install @prisma/adapter-pg dotenv</pre>
+        </div>
+        <div class="card">
+          <h3>How it works</h3>
+          <p>The CLI reads <code>prisma.config.ts</code> while runtime code must pass an <code>adapter</code> to <code>PrismaClient</code>.</p>
+        </div>
+      </div>
       <pre>import 'dotenv/config';
 import { PrismaClient } from '@prisma/client';
 import { PrismaPg } from '@prisma/adapter-pg';
@@ -160,13 +205,134 @@ npm run db:reset-seed -- --yes</pre>
   </details>
 
   <details>
+    <summary id="model-records">Adding records to the data models</summary>
+    <div class="content">
+      <div class="section-grid">
+        <div class="card">
+          <h3>Best practices</h3>
+          <ul>
+            <li>Use the UI forms first when available.</li>
+            <li>Use Prisma client for type-safe inserts in code.</li>
+            <li>Use SQL only when you need bulk edits or direct DB fixes.</li>
+            <li>Always set <code>created_at</code> and <code>updated_at</code> when inserting directly.</li>
+          </ul>
+        </div>
+        <div class="card">
+          <h3>Common tips</h3>
+          <ul>
+            <li>Use UUIDs for primary keys, e.g. <code>gen_random_uuid()</code>.</li>
+            <li>Verify foreign keys exist before inserting related rows.</li>
+            <li>Use the sample house ID <code>00000000-0000-4000-8000-000000000001</code> for seeded data.</li>
+          </ul>
+        </div>
+      </div>
+      <div class="section-grid">
+        <div class="card">
+          <h3>House</h3>
+          <pre>prisma.house.create({
+  data: {
+    name: 'My House',
+    city: 'Your City',
+    state: 'Your State',
+  },
+});</pre>
+          <pre>psql "$DATABASE_URL" -c "INSERT INTO houses (id, name, city, state, created_at, updated_at) VALUES (gen_random_uuid(), 'My House', 'Your City', 'Your State', now(), now());"</pre>
+        </div>
+        <div class="card">
+          <h3>Room</h3>
+          <pre>prisma.room.create({
+  data: {
+    houseId: houseId,
+    name: 'Living Room',
+  },
+});</pre>
+        </div>
+        <div class="card">
+          <h3>Equipment</h3>
+          <pre>prisma.equipment.create({
+  data: {
+    houseId: houseId,
+    categoryId: categoryId,
+    name: 'Furnace',
+    condition: 'GOOD',
+  },
+});</pre>
+        </div>
+        <div class="card">
+          <h3>HouseComponent</h3>
+          <pre>prisma.houseComponent.create({
+  data: {
+    houseId: houseId,
+    type: 'ROOF',
+    name: 'Main roof',
+  },
+});</pre>
+        </div>
+        <div class="card">
+          <h3>MaintenanceTask</h3>
+          <pre>prisma.maintenanceTask.create({
+  data: {
+    houseId: houseId,
+    name: 'Replace filter',
+    recurrenceDays: 90,
+    nextDueAt: new Date('2026-10-01'),
+  },
+});</pre>
+        </div>
+        <div class="card">
+          <h3>Repair</h3>
+          <pre>prisma.repair.create({
+  data: {
+    houseId: houseId,
+    name: 'Roof repair',
+    status: 'REPORTED',
+  },
+});</pre>
+        </div>
+        <div class="card">
+          <h3>Document</h3>
+          <pre>prisma.document.create({
+  data: {
+    houseId: houseId,
+    name: 'Furnace manual',
+    type: 'MANUAL',
+    url: 'https://example.com/manual.pdf',
+  },
+});</pre>
+        </div>
+        <div class="card">
+          <h3>ServiceProvider</h3>
+          <pre>prisma.serviceProvider.create({
+  data: {
+    name: 'Local Contractor',
+    type: 'CONTRACTOR',
+  },
+});</pre>
+        </div>
+      </div>
+      <p>For SQL inserts, provide UUID primary keys and set timestamps to <code>now()</code>. Verify foreign key references exist before inserting.</p>
+    </div>
+  </details>
+
+  <details>
     <summary>Troubleshooting</summary>
     <div class="content">
-      <ul>
-        <li>If Studio complains about missing <code>DATABASE_URL</code>, verify <code>.env</code> or pass <code>--url</code>.</li>
-        <li>If you see adapter errors, ensure <code>@prisma/adapter-pg</code> is installed and runtime code constructs <code>PrismaClient</code> with the adapter.</li>
-        <li>Type errors after schema edits: run <code>npm run db:generate</code>.</li>
-      </ul>
+      <div class="section-grid">
+        <div class="card">
+          <h3>Studio issues</h3>
+          <ul>
+            <li>Missing <code>DATABASE_URL</code>: verify <code>.env</code> or pass <code>--url</code>.</li>
+            <li>Adapter errors: install <code>@prisma/adapter-pg</code> and construct <code>PrismaClient</code> with it.</li>
+          </ul>
+        </div>
+        <div class="card">
+          <h3>Schema issues</h3>
+          <ul>
+            <li>Unexpected nulls: fix null rows or update schema/migrations.</li>
+            <li>Type errors: regenerate with <code>npm run db:generate</code>.</li>
+          </ul>
+        </div>
+      </div>
     </div>
   </details>
 

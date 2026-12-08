@@ -1,23 +1,36 @@
 @import "tailwindcss";
 
-:root {
-  --background: #f8fafc;
-  --foreground: #0f172a;
-  --muted: #64748b;
-  --card: #ffffff;
-  --accent: #06b6d4;
+/* HomeOS dark design tokens — use as bg-surface, text-muted, border-line, etc. */
+@theme {
+  --color-canvas: #0b0c0e;
+  --color-surface: #121418;
+  --color-surface-2: #181b20;
+  --color-surface-3: #20242b;
+  --color-line: #23272e;
+  --color-line-strong: #2f343d;
+  --color-fg: #e7e9ec;
+  --color-fg-soft: #b4b9c2;
+  --color-muted: #7d838d;
+  --color-accent: #7c8cff;
+  --color-accent-soft: #7c8cff1f;
+  --color-ok: #3ecf8e;
+  --color-warn: #f5b84a;
+  --color-danger: #f26d6d;
+
+  --font-sans: var(--font-inter), ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
 }
 
-* {
-  box-sizing: border-box;
+html {
+  color-scheme: dark;
 }
 
 body {
   min-height: 100vh;
   margin: 0;
-  background: var(--background);
-  color: var(--foreground);
-  font-family: Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  background: var(--color-canvas);
+  color: var(--color-fg);
+  font-family: var(--font-sans);
+  -webkit-font-smoothing: antialiased;
 }
 
 button,
@@ -25,6 +38,50 @@ input,
 select,
 textarea {
   font: inherit;
+}
+
+::selection {
+  background: var(--color-accent-soft);
+}
+
+/* Native date picker icon is black by default */
+input[type="date"]::-webkit-calendar-picker-indicator {
+  filter: invert(0.7);
+  cursor: pointer;
+}
+
+@keyframes toast-in {
+  from {
+    opacity: 0;
+    transform: translateY(8px) scale(0.98);
+  }
+}
+
+.animate-in {
+  animation: toast-in 180ms ease-out;
+}
+
+dialog[open] {
+  animation: drawer-in 200ms cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+
+@keyframes drawer-in {
+  from {
+    transform: translateX(24px);
+    opacity: 0;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .animate-in,
+  dialog[open] {
+    animation: none;
+  }
+}
+
+dialog::backdrop {
+  background: rgb(0 0 0 / 0.6);
+  backdrop-filter: blur(2px);
 }
 
 details > summary {

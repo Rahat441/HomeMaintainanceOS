@@ -1,88 +1,25 @@
 "use server";
 
-import { revalidatePath } from "next/cache";
-
+import { runAction } from "@/lib/action-result";
+import { assetTarget } from "@/lib/asset-target";
+import {
+  optionalDate,
+  optionalNonNegativeAmount,
+  optionalNonNegativeInteger,
+  optionalString,
+  positiveInteger,
+  requiredString,
+} from "@/lib/form-data";
 import { completeMaintenanceTask } from "@/lib/maintenance";
 import { prisma } from "@/lib/prisma";
+import { deletedFields } from "@/lib/soft-delete";
 
-function requiredString(formData: FormData, field: string) {
-  const value = formData.get(field);
-
-  if (typeof value !== "string" || !value.trim()) {
-    throw new Error(`${field} is required.`);
-  }
-
-  return value.trim();
-}
-
-function optionalString(formData: FormData, field: string) {
-  const value = formData.get(field);
-  return typeof value === "string" && value.trim() ? value.trim() : null;
-}
-
-function positiveInteger(formData: FormData, field: string) {
-  const value = Number(requiredString(formData, field));
-
-  if (!Number.isInteger(value) || value < 1) {
-    throw new Error(`${field} must be a positive whole number.`);
-  }
-
-  return value;
-}
-
-function optionalNonNegativeInteger(formData: FormData, field: string) {
-  const value = optionalString(formData, field);
-
-  if (!value) {
-    return null;
-  }
-
-  const parsed = Number(value);
-
-  if (!Number.isInteger(parsed) || parsed < 0) {
-    throw new Error(`${field} must be a non-negative whole number.`);
-  }
-
-  return parsed;
-}
-
-function optionalNonNegativeAmount(formData: FormData, field: string) {
-  const value = optionalString(formData, field);
-
-  if (!value) {
-    return null;
-  }
-
-  if (!Number.isFinite(Number(value)) || Number(value) < 0) {
-    throw new Error(`${field} must be a non-negative amount.`);
-  }
-
-  return value;
-}
-
-function optionalDate(formData: FormData, field: string) {
-  const value = optionalString(formData, field);
-
-  if (!value) {
-    return null;
-  }
-
-  const date = new Date(`${value}T00:00:00.000Z`);
-
-  if (Number.isNaN(date.getTime())) {
-    throw new Error(`${field} must be a valid date.`);
-  }
-
-  return date;
-}
-
-function taskValues(formData: FormData) {
+async function taskValues(formData: FormData) {
   const recurrenceDays = positiveInteger(formData, "recurrenceDays");
   const nextDueAt = optionalDate(formData, "nextDueAt") ?? new Date(Date.now() + recurrenceDays * 86_400_000);
 
   return {
-    houseId: requiredString(formData, "houseId"),
-    equipmentId: optionalString(formData, "equipmentId"),
+    ...(await assetTarget(formData)),
     name: requiredString(formData, "name"),
     recurrenceDays,
     estimatedCost: optionalNonNegativeAmount(formData, "estimatedCost"),
@@ -93,22 +30,25 @@ function taskValues(formData: FormData) {
 }
 
 export async function createMaintenanceTask(formData: FormData) {
-  await prisma.maintenanceTask.create({ data: taskValues(formData) });
-  revalidatePath("/");
+  return runAction(async () => prisma.maintenanceTask.create({ data: await taskValues(formData) }));
 }
 
 export async function updateMaintenanceTask(formData: FormData) {
-  const id = requiredString(formData, "id");
-
-  await prisma.maintenanceTask.update({
-    where: { id },
-    data: taskValues(formData),
-  });
-
-  revalidatePath("/");
+  return runAction(async () =>
+    prisma.maintenanceTask.update({
+      where: { id: requiredString(formData, "id") },
+      data: await taskValues(formData),
+    }),
+  );
 }
 
-export async function markMaintenanceComplete(formData: FormData) {
-  await completeMaintenanceTask(requiredString(formData, "id"));
-  revalidatePath("/");
+export async function markMaintenanceComplete(id: string) {
+  return runAction(() => completeMaintenanceTask(id));
+}
+
+export async function deleteMaintenanceTask(id: string) {
+  return runAction(async () => {
+    const task = await prisma.maintenanceTask.findUniqueOrThrow({ where: { id }, select: { id: true, name: true } });
+    await prisma.maintenanceTask.update({ where: { id }, data: deletedFields(task) });
+  });
 }

@@ -1,94 +1,57 @@
 "use server";
 
-import { revalidatePath } from "next/cache";
 import { EquipmentCondition, HouseComponentType } from "@prisma/client";
 
+import { runAction } from "@/lib/action-result";
+import {
+  enumValue,
+  optionalDate,
+  optionalNonNegativeInteger,
+  optionalString,
+  requiredString,
+} from "@/lib/form-data";
 import { prisma } from "@/lib/prisma";
-
-function requiredString(formData: FormData, field: string) {
-  const value = formData.get(field);
-
-  if (typeof value !== "string" || !value.trim()) {
-    throw new Error(`${field} is required.`);
-  }
-
-  return value.trim();
-}
-
-function optionalString(formData: FormData, field: string) {
-  const value = formData.get(field);
-  return typeof value === "string" && value.trim() ? value.trim() : null;
-}
-
-function optionalDate(formData: FormData, field: string) {
-  const value = optionalString(formData, field);
-
-  if (!value) {
-    return null;
-  }
-
-  const date = new Date(`${value}T00:00:00.000Z`);
-
-  if (Number.isNaN(date.getTime())) {
-    throw new Error(`${field} must be a valid date.`);
-  }
-
-  return date;
-}
-
-function optionalNonNegativeInteger(formData: FormData, field: string) {
-  const value = optionalString(formData, field);
-
-  if (!value) {
-    return null;
-  }
-
-  const parsed = Number(value);
-
-  if (!Number.isInteger(parsed) || parsed < 0) {
-    throw new Error(`${field} must be a non-negative whole number.`);
-  }
-
-  return parsed;
-}
+import { deletedFields } from "@/lib/soft-delete";
 
 function houseComponentValues(formData: FormData) {
   return {
     houseId: requiredString(formData, "houseId"),
-    type: typeFrom(formData),
+    type: enumValue(formData, "type", HouseComponentType),
     name: requiredString(formData, "name"),
-    condition: requiredString(formData, "condition") as EquipmentCondition,
+    condition: enumValue(formData, "condition", EquipmentCondition),
     location: optionalString(formData, "location"),
     material: optionalString(formData, "material"),
     installedAt: optionalDate(formData, "installedAt"),
     expectedLifespanMonths: optionalNonNegativeInteger(formData, "expectedLifespanMonths"),
+    lastInspectionAt: optionalDate(formData, "lastInspectionAt"),
     nextMaintenanceAt: optionalDate(formData, "nextMaintenanceAt"),
     notes: optionalString(formData, "notes"),
   };
 }
 
-function typeFrom(formData: FormData) {
-  const value = requiredString(formData, "type");
-
-  if (!Object.values(HouseComponentType).includes(value as HouseComponentType)) {
-    throw new Error("type is invalid.");
-  }
-
-  return value as HouseComponentType;
-}
-
 export async function createHouseComponent(formData: FormData) {
-  await prisma.houseComponent.create({ data: houseComponentValues(formData) });
-  revalidatePath("/");
+  return runAction(() => prisma.houseComponent.create({ data: houseComponentValues(formData) }));
 }
 
 export async function updateHouseComponent(formData: FormData) {
-  const id = requiredString(formData, "id");
+  return runAction(() =>
+    prisma.houseComponent.update({
+      where: { id: requiredString(formData, "id") },
+      data: houseComponentValues(formData),
+    }),
+  );
+}
 
-  await prisma.houseComponent.update({
-    where: { id },
-    data: houseComponentValues(formData),
-  });
-
-  revalidatePath("/");
+/** Soft-deletes the component and its maintenance tasks. Repairs and documents are kept. */
+export async function deleteHouseComponent(id: string) {
+  return runAction(() =>
+    prisma.$transaction(async (tx) => {
+      const item = await tx.houseComponent.findUniqueOrThrow({ where: { id }, select: { id: true, name: true } });
+      const tasks = await tx.maintenanceTask.findMany({ where: { houseComponentId: id, deletedAt: null }, select: { id: true, name: true } });
+      for (const task of tasks) {
+        await tx.maintenanceTask.update({ where: { id: task.id }, data: deletedFields(task) });
+      }
+      await tx.houseComponent.update({ where: { id }, data: deletedFields(item) });
+    }),
+  );
 }

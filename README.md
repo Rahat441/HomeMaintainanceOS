@@ -126,6 +126,57 @@ PATH="/opt/homebrew/opt/node@20/bin:$PATH" npm run db:seed
 
 - The seed creates a sample house with id `00000000-0000-4000-8000-000000000001` and related rooms/equipment. You can reference this id when repairing or remapping sample rows.
 
+## Adding records to the data models
+
+There are three common ways to add new records:
+
+1. Use the app UI forms (preferred for everyday use).
+2. Use Prisma client code or seed scripts.
+3. Run direct SQL against PostgreSQL.
+
+### House
+- UI: add a new house record from the app if there is a house management page.
+- Prisma: create with `prisma.house.create({ data: { name: 'My House', city: 'City', state: 'State' } })`.
+- SQL:
+
+```sh
+psql "$DATABASE_URL" -c "INSERT INTO houses (id, name, city, state, created_at, updated_at) VALUES (gen_random_uuid(), 'My House', 'City', 'State', now(), now());"
+```
+
+### Room
+- Prisma: `prisma.room.create({ data: { houseId: houseId, name: 'Living Room' } })`.
+- SQL:
+
+```sh
+psql "$DATABASE_URL" -c "INSERT INTO rooms (id, house_id, name, created_at, updated_at) VALUES (gen_random_uuid(), '<houseId>', 'Living Room', now(), now());"
+```
+
+### Equipment
+- Prisma: `prisma.equipment.create({ data: { houseId: houseId, categoryId: categoryId, name: 'Furnace', condition: 'GOOD' } })`.
+- SQL: ensure `house_id` and `category_id` exist before inserting.
+
+### HouseComponent
+- Prisma: `prisma.houseComponent.create({ data: { houseId: houseId, type: 'ROOF', name: 'Main roof' } })`.
+- SQL: insert the component and optionally set `next_maintenance_at`.
+
+### MaintenanceTask
+- Prisma: `prisma.maintenanceTask.create({ data: { houseId: houseId, name: 'Replace filter', recurrenceDays: 90, nextDueAt: new Date('2026-10-01') } })`.
+- SQL: insert with `next_due_at` and optional `equipment_id` / `house_component_id`.
+
+### Repair
+- Prisma: `prisma.repair.create({ data: { houseId: houseId, name: 'Roof repair', status: 'REPORTED' } })`.
+- SQL: insert repair records with `house_id` and optional `service_provider_id`.
+
+### Document
+- Prisma: `prisma.document.create({ data: { houseId: houseId, name: 'Manual', type: 'MANUAL', url: 'https://...' } })`.
+- SQL: insert documents with the right `house_id` and optional object references.
+
+### ServiceProvider
+- Prisma: `prisma.serviceProvider.create({ data: { name: 'Local Contractor', type: 'CONTRACTOR' } })`.
+- SQL: insert a provider record into `service_providers`.
+
+> Note: when inserting records directly via SQL, set `created_at` and `updated_at` to `now()` and use UUID values for primary keys.
+
 ## After schema edits: regenerate client and migrate
 
 1. Edit `prisma/schema.prisma`.

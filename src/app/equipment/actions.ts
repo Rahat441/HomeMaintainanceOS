@@ -1,82 +1,18 @@
 "use server";
 
 import { EquipmentCondition } from "@prisma/client";
-import { revalidatePath } from "next/cache";
 
+import { runAction } from "@/lib/action-result";
+import {
+  enumValue,
+  optionalDate,
+  optionalNonNegativeAmount,
+  optionalNonNegativeInteger,
+  optionalString,
+  requiredString,
+} from "@/lib/form-data";
 import { prisma } from "@/lib/prisma";
-
-function requiredString(formData: FormData, field: string) {
-  const value = formData.get(field);
-
-  if (typeof value !== "string" || !value.trim()) {
-    throw new Error(`${field} is required.`);
-  }
-
-  return value.trim();
-}
-
-function optionalString(formData: FormData, field: string) {
-  const value = formData.get(field);
-  return typeof value === "string" && value.trim() ? value.trim() : null;
-}
-
-function optionalDate(formData: FormData, field: string) {
-  const value = optionalString(formData, field);
-
-  if (!value) {
-    return null;
-  }
-
-  const date = new Date(`${value}T00:00:00.000Z`);
-
-  if (Number.isNaN(date.getTime())) {
-    throw new Error(`${field} must be a valid date.`);
-  }
-
-  return date;
-}
-
-function optionalNonNegativeInteger(formData: FormData, field: string) {
-  const value = optionalString(formData, field);
-
-  if (!value) {
-    return null;
-  }
-
-  const parsed = Number(value);
-
-  if (!Number.isInteger(parsed) || parsed < 0) {
-    throw new Error(`${field} must be a non-negative whole number.`);
-  }
-
-  return parsed;
-}
-
-function optionalNonNegativeAmount(formData: FormData, field: string) {
-  const value = optionalString(formData, field);
-
-  if (!value) {
-    return null;
-  }
-
-  const parsed = Number(value);
-
-  if (!Number.isFinite(parsed) || parsed < 0) {
-    throw new Error(`${field} must be a non-negative amount.`);
-  }
-
-  return value;
-}
-
-function conditionFrom(formData: FormData) {
-  const value = requiredString(formData, "condition");
-
-  if (!Object.values(EquipmentCondition).includes(value as EquipmentCondition)) {
-    throw new Error("condition is invalid.");
-  }
-
-  return value as EquipmentCondition;
-}
+import { deletedFields } from "@/lib/soft-delete";
 
 function equipmentValues(formData: FormData) {
   return {
@@ -92,7 +28,7 @@ function equipmentValues(formData: FormData) {
     purchasePrice: optionalNonNegativeAmount(formData, "purchasePrice"),
     expectedLifespanMonths: optionalNonNegativeInteger(formData, "expectedLifespanMonths"),
     warrantyExpiration: optionalDate(formData, "warrantyExpiration"),
-    condition: conditionFrom(formData),
+    condition: enumValue(formData, "condition", EquipmentCondition),
     lastMaintenanceAt: optionalDate(formData, "lastMaintenanceAt"),
     nextMaintenanceAt: optionalDate(formData, "nextMaintenanceAt"),
     notes: optionalString(formData, "notes"),
@@ -100,17 +36,28 @@ function equipmentValues(formData: FormData) {
 }
 
 export async function createEquipment(formData: FormData) {
-  await prisma.equipment.create({ data: equipmentValues(formData) });
-  revalidatePath("/");
+  return runAction(() => prisma.equipment.create({ data: equipmentValues(formData) }));
 }
 
 export async function updateEquipment(formData: FormData) {
-  const id = requiredString(formData, "id");
+  return runAction(() =>
+    prisma.equipment.update({
+      where: { id: requiredString(formData, "id") },
+      data: equipmentValues(formData),
+    }),
+  );
+}
 
-  await prisma.equipment.update({
-    where: { id },
-    data: equipmentValues(formData),
-  });
-
-  revalidatePath("/");
+/** Soft-deletes the equipment and its maintenance tasks. Repairs and documents are kept. */
+export async function deleteEquipment(id: string) {
+  return runAction(() =>
+    prisma.$transaction(async (tx) => {
+      const item = await tx.equipment.findUniqueOrThrow({ where: { id }, select: { id: true, name: true } });
+      const tasks = await tx.maintenanceTask.findMany({ where: { equipmentId: id, deletedAt: null }, select: { id: true, name: true } });
+      for (const task of tasks) {
+        await tx.maintenanceTask.update({ where: { id: task.id }, data: deletedFields(task) });
+      }
+      await tx.equipment.update({ where: { id }, data: deletedFields(item) });
+    }),
+  );
 }

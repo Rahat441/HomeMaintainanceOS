@@ -102,14 +102,9 @@ async function main() {
     }),
   ]);
 
-  const [furnace, refrigerator] = await Promise.all([
-    prisma.equipment.findUniqueOrThrow({
-      where: { houseId_name: { houseId: house.id, name: "Sample Furnace" } },
-    }),
-    prisma.equipment.findUniqueOrThrow({
-      where: { houseId_name: { houseId: house.id, name: "Sample Refrigerator" } },
-    }),
-  ]);
+  const furnace = await prisma.equipment.findUniqueOrThrow({
+    where: { houseId_name: { houseId: house.id, name: "Sample Furnace" } },
+  });
 
   await Promise.all([
     prisma.maintenanceTask.upsert({
